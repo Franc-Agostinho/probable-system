@@ -210,3 +210,4 @@ __marimo__/
 test_docs/
 uv.lock
 .vscode/
+.github/
