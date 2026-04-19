@@ -10,6 +10,7 @@ class LoggingConfig:
 
     level: str = "INFO"  # Default logging level
     console_enabled: bool = True  # Whether to log to the console
+    color_enabled: bool = True  # Whether to use colored output in the console
     file_path: Path | None = (
         None  # Path to the log file, if None, file logging is disabled
     )
