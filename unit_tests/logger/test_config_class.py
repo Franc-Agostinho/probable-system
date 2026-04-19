@@ -2,8 +2,6 @@
 
 from pathlib import Path
 
-import pytest
-
 from logger.config_class import LoggingConfig
 
 

@@ -18,7 +18,7 @@
 
 ## ✅ Requirements
 
-- Python 3.14+
+- Python 3.12+
 - [uv](https://github.com/astral-sh/uv) package manager
 
 ---
@@ -78,15 +78,21 @@ logger = setup_logger(config, name="my_app")
 
 ### Smoke test
 
-```bash
-uv run -m src.logger
+Run the script directly after installing the package:
+
+```python
+from logger import LoggingConfig, setup_logger
+
+config = LoggingConfig(level="DEBUG", console_enabled=True, color_enabled=True)
+logger = setup_logger(config, name="app")
+logger.debug("Hello, logger!")
 ```
 
 ---
 
 ## 📦 Technologies
 
-- **Python 3.14** — core language
+- **Python 3.12** — core language
 - **uv** — package and environment management
 - **hatchling** — build backend
 - **pytest / pytest-cov** — testing and coverage
@@ -121,21 +127,22 @@ Default format: `%(asctime)s | %(name)-s | %(levelname)-8s | %(message)s`
 ```
 probable-system/
 ├── src/
-│   └── logger/                  # Core logging package
-│       ├── __init__.py          # Public API — exports LoggingConfig and setup_logger
-│       ├── config_class.py      # LoggingConfig dataclass — all configuration fields
-│       ├── logging_setup.py     # setup_logger() function and ColoredFormatter class
-│       └── __main__.py          # Smoke test entry point (uv run -m src.logger)
+│   ├── __init__.py
+│   └── logger/                   # Core logging package
+│       ├── __init__.py           # Public API — exports LoggingConfig and setup_logger
+│       ├── config_class.py       # LoggingConfig dataclass — all configuration fields
+│       └── logging_setup.py      # setup_logger() function and ColoredFormatter class
 ├── unit_tests/
-│   └── logger/                  # Pytest test suite for the logger package
-│       ├── test_config_class.py # Tests for LoggingConfig defaults and custom values
-│       └── test_logging_setup.py# Tests for ColoredFormatter and setup_logger branches
-├── .github/
-│   └── agents/
-│       └── readme-writer.agent.md  # Copilot agent for generating README files
-├── pyproject.toml               # Project metadata, dependencies, and tooling config
-├── uv.lock                      # Locked dependency versions for reproducible installs
-└── README.md                    # This file
+│   ├── __init__.py
+│   └── logger/                   # Pytest test suite for the logger package
+│       ├── __init__.py
+│       ├── test_config_class.py  # Tests for LoggingConfig defaults and custom values
+│       └── test_logging_setup.py # Tests for ColoredFormatter and setup_logger branches
+├── .gitignore
+├── .python-version
+├── pyproject.toml                # Project metadata, dependencies, and tooling config
+├── uv.lock                       # Locked dependency versions for reproducible installs
+└── README.md                     # This file
 ```
 
 ---
@@ -175,3 +182,14 @@ flowchart TD
 
 - Python's built-in [`logging`](https://docs.python.org/3/library/logging.html) module
 - [uv](https://github.com/astral-sh/uv) by Astral for fast, reliable Python packaging
+
+---
+
+## 🗒️ TODO
+
+Open issues flagged by Copilot code review on `src/logger/logging_setup.py`:
+
+- **`ColoredFormatter` mutates `LogRecord` in-place** — `levelname` and `msg` are modified directly on the shared record. When a logger has both a console handler and a file handler, the file handler will receive the already-colorized values, leaking ANSI codes into log files and risking double-wrapping on repeated formatting. Fix: copy the record before mutating (e.g. `import copy; record = copy.copy(record)`) or save/restore the original fields, and only append `RESET` when a color code is actually applied.
+
+- **`clear_handlers` closes no file descriptors** — when `clear_handlers=True`, existing handlers are removed via `logger.handlers.clear()` without calling `handler.close()` first. Repeatedly calling `setup_logger` on the same logger name will leak file descriptors for any `FileHandler` or `RotatingFileHandler` that was attached. Fix: iterate over `logger.handlers` and call `h.close()` on each before clearing the list.
+

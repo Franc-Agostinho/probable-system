@@ -3,9 +3,6 @@
 import logging
 import logging.handlers
 from pathlib import Path
-from unittest.mock import patch
-
-import pytest
 
 from logger.config_class import LoggingConfig
 from logger.logging_setup import COLORS, RESET, ColoredFormatter, setup_logger
@@ -44,8 +41,8 @@ class TestColoredFormatter:
         record = self._make_record("DEBUG")
         record.levelname = "CUSTOM"
         formatter.format(record)
-        # No ANSI escape codes added — levelname unchanged except empty prefix
-        assert "\033[" not in record.levelname or record.levelname.startswith("")
+        # Unknown levels get no color prefix — only RESET is appended
+        assert not any(record.levelname.startswith(c) for c in COLORS.values())
 
     def test_all_defined_levels_have_colors(self):
         formatter = ColoredFormatter()
