@@ -21,8 +21,19 @@ dev = [
     "black>=26.0.0",
     "mypy>=1.18.2",
     "pytest>=8.4.2",
+    "pytest-cov>=6.0.0",
     "ruff>=0.15.9",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["unit_tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 95
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
@@ -32,7 +43,6 @@ exclude = [
     ".venv",
     "__pycache__",
     ".gitignore",
-    "chatbot/project_guide_files",
 ]
 
 # Same as Black.

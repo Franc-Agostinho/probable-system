@@ -81,13 +81,3 @@ def setup_logger(config: LoggingConfig, name: str = "app") -> logging.Logger:
 
     # Return the fully configured logger for use by the caller
     return logger
-
-
-logger_config = LoggingConfig(level="DEBUG", console_enabled=True)
-logger = setup_logger(config=logger_config, name="app")
-
-logger.debug("This is a debug message.")
-logger.info("Logger setup complete.")
-logger.warning("This is a warning message.")
-logger.error("This is an error message.")
-logger.critical("This is a critical message.")
