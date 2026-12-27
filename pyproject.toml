@@ -1,7 +1,7 @@
 [project]
-name = "probable-system"
+name = "python-logger"
 version = "0.1.0"
-description = "Add your description here"
+description = "Lightweight, configurable logging with colored console output and rotating files"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []

@@ -1,6 +1,8 @@
-# 📖 Overview
+# python-logger
 
-**probable-system** is a personal Python utilities package focused on logging. It provides a lightweight, configurable logging library with optional colored console output and rotating file support. Built for reuse across projects, it exposes a clean public API installable via `uv`.
+## 📖 Overview
+
+**python-logger** is a personal Python utilities package focused on logging. It provides a lightweight, configurable logging library with optional colored console output and rotating file support. Built for reuse across projects, it exposes a clean public API installable via `uv`.
 
 ---
 
@@ -28,8 +30,8 @@
 Clone the repository and sync dependencies:
 
 ```bash
-git clone https://github.com/Franc-Agostinho/probable-system.git
-cd probable-system
+git clone https://github.com/Franc-Agostinho/python-logger.git
+cd python-logger
 uv sync
 ```
 
@@ -125,7 +127,7 @@ Default format: `%(asctime)s | %(name)-s | %(levelname)-8s | %(message)s`
 ## 🗂️ Repository Structure
 
 ```
-probable-system/
+python-logger/
 ├── src/
 │   ├── __init__.py
 │   └── logger/                   # Core logging package
