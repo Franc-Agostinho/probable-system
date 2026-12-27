@@ -138,11 +138,61 @@ probable-system/
 │       ├── __init__.py
 │       ├── test_config_class.py  # Tests for LoggingConfig defaults and custom values
 │       └── test_logging_setup.py # Tests for ColoredFormatter and setup_logger branches
+├── .github/
+│   ├── rulesets/                 # Branch rulesets as code (applied by scripts/repo_setup.py)
+│   │   ├── merge-to-dev.json     # dev: PR + "ci / code-quality" required
+│   │   └── merge-to-main.json    # main: PR from dev only + CI required, merge commits only
+│   └── workflows/
+│       ├── pipeline-dev.yaml     # PRs into dev: CI → (merged) version bump + label
+│       ├── pipeline-main.yaml    # PRs into main: branch enforcement + CI → (merged) label
+│       ├── ci.yaml               # Reusable: black, ruff, mypy, pytest (95% gate), docker build
+│       ├── branch-enforcement.yaml # Reusable: only dev may merge into main
+│       └── version-bump.yaml     # Reusable: bumps pyproject version + uv.lock on dev
+├── scripts/
+│   └── repo_setup.py             # One-off/re-runnable GitHub repo setup (gh CLI)
+├── .dockerignore
 ├── .gitignore
 ├── .python-version
+├── Dockerfile                    # Multi-stage uv build; default CMD is a logger smoke test
+├── Makefile                      # make check / build-test-locally / run-docker-locally
 ├── pyproject.toml                # Project metadata, dependencies, and tooling config
 ├── uv.lock                       # Locked dependency versions for reproducible installs
 └── README.md                     # This file
+```
+
+---
+
+## 🔁 CI/CD & Branch Workflow
+
+```
+feature/* ──PR──▶ dev ──PR──▶ main
+             │            │
+             │            └─ branch-enforcement (source must be dev) + CI
+             └─ CI: black · ruff · mypy · pytest (≥95% coverage) · docker build
+                (merged) → version bump on dev + "vX.Y.Z" label
+```
+
+- The **version is only bumped on `dev`** (after a PR is merged); `main` promotes the same commit, so the branches never diverge.
+- Bump level: label the PR `bump:major` / `bump:minor` / `bump:patch` to choose it explicitly. Otherwise it's `major` if the PR body contains `BREAKING CHANGE`, `minor` if files were added/removed under `src/`, else `patch`.
+- The bump commit is pushed to `dev` with a **deploy key** (`DEPLOY_KEY` secret), which is a bypass actor on the `merge to dev` ruleset.
+
+### Repository setup (one time, re-runnable)
+
+Requires the [GitHub CLI](https://cli.github.com/) authenticated as a repo admin:
+
+```bash
+uv run --no-sync scripts/repo_setup.py --dry-run   # preview
+uv run --no-sync scripts/repo_setup.py             # apply
+```
+
+It creates `dev` if missing, adds the deploy key + `DEPLOY_KEY` secret, syncs labels, applies `.github/rulesets/*.json` and enables merge/squash merges and auto-delete of merged branches. Edit the JSON files and re-run to change the rulesets.
+
+### Docker
+
+```bash
+make build-test-locally    # build python-logger:local
+make run-docker-locally    # run the smoke test inside the image
+make check                 # run the CI checks locally
 ```
 
 ---
@@ -166,15 +216,16 @@ flowchart TD
 
 ## 🤝 Contributing
 
-1. Fork the repository and create a branch from `main`
+1. Fork the repository and create a branch from `dev`
 2. Make your changes and add tests
-3. Ensure all checks pass:
+3. Ensure all checks pass (`make check`, or):
    ```bash
-   uv run pytest --cov
+   uv run black --check src unit_tests
+   uv run ruff check src unit_tests
    uv run mypy src
-   uv run ruff check src
+   uv run pytest --cov=src
    ```
-4. Open a pull request against `main`
+4. Open a pull request against `dev` (`main` only accepts PRs from `dev`)
 
 ---
 

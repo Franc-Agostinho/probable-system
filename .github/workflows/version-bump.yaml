@@ -1,0 +1,174 @@
+name: Version Bump
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        description: "PR number that triggered this workflow"
+        required: true
+        type: number
+      target_branch:
+        description: "The branch the PR is targeting (dev — the only branch that bumps)"
+        required: true
+        type: string
+    secrets:
+      DEPLOY_KEY:
+        required: true
+    outputs:
+      version:
+        description: "The new (or current) project version"
+        value: ${{ jobs.bump.outputs.resolved_version }}
+      skipped:
+        description: "Whether the version bump was skipped"
+        value: ${{ jobs.bump.outputs.skipped }}
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Scoped to the branch, not the PR: concurrent merges would otherwise each
+    # bump the same branch in parallel and the losing `git push` is rejected.
+    concurrency:
+      group: version-bump-${{ inputs.target_branch }}
+      cancel-in-progress: false
+
+    env:
+      UV_LINK_MODE: copy
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ inputs.pr_number }}
+
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    outputs:
+      new_version: ${{ steps.bump-version.outputs.new_version }}
+      previous_version: ${{ steps.bump-version.outputs.previous_version }}
+      skipped: ${{ steps.detect.outputs.skipped }}
+      resolved_version: ${{ steps.resolve-version.outputs.version }}
+
+    steps:
+      # The deploy key is a bypass actor on the "merge to dev" ruleset, so the
+      # bump commit can be pushed straight to dev without a PR.
+      - name: Checkout target branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+          ssh-key: ${{ secrets.DEPLOY_KEY }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      # ============================================
+      # DETECT BUMP LEVEL
+      # Priority: labels > diff heuristic > default patch
+      # ============================================
+      - name: Detect version bump level
+        id: detect
+        run: |
+          # ── 1. Labels override everything (explicit intent) ──
+          LABELS=$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/labels" --jq '.[].name')
+
+          emit() {
+            echo "level=$1" >> "$GITHUB_OUTPUT"
+            echo "reason=$2" >> "$GITHUB_OUTPUT"
+            echo "skipped=$3" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+
+          if   echo "$LABELS" | grep -qx 'bump:major'; then emit major "label override" false
+          elif echo "$LABELS" | grep -qx 'bump:minor'; then emit minor "label override" false
+          elif echo "$LABELS" | grep -qxE 'bumped:(major|minor|patch)'; then emit skip "already bumped" true
+          elif echo "$LABELS" | grep -qx 'bump:patch'; then emit patch "label override" false
+          fi
+
+          # ── 2. No label — analyze the PR automatically ──
+          PR_BODY=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.body // ""')
+          if echo "$PR_BODY" | grep -qi "BREAKING CHANGE"; then
+            emit major "PR body contains BREAKING CHANGE" false
+          fi
+
+          FILES=$(gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | "\(.status) \(.filename)"')
+          echo "Changed files:"
+          echo "$FILES"
+
+          # ── minor: deleted or added files in src/ ──
+          DELETED_SRC=$(echo "$FILES" | awk '$1 == "removed" && $2 ~ /^src\//' | wc -l)
+          if [ "$DELETED_SRC" -gt 0 ]; then
+            emit minor "deleted $DELETED_SRC file(s) in src/" false
+          fi
+          ADDED_SRC=$(echo "$FILES" | awk '$1 == "added" && $2 ~ /^src\//' | wc -l)
+          if [ "$ADDED_SRC" -gt 0 ]; then
+            emit minor "added $ADDED_SRC new file(s) in src/" false
+          fi
+
+          # ── default: patch ──
+          emit patch "modifications only, no new files" false
+
+      # ============================================
+      # BUMP VERSION
+      # ============================================
+      - name: Bump version
+        if: steps.detect.outputs.skipped != 'true'
+        id: bump-version
+        run: |
+          CURRENT_VERSION=$(uv version --short --no-sync)
+          echo "Current version: $CURRENT_VERSION"
+          echo "previous_version=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
+
+          uv version --bump ${{ steps.detect.outputs.level }} --no-sync
+          uv lock
+
+          NEW_VERSION=$(uv version --short --no-sync)
+          echo "New version: $NEW_VERSION"
+          echo "new_version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+
+      # ============================================
+      # COMMIT AND PUSH (via deploy key)
+      # ============================================
+      - name: Commit and push
+        if: steps.detect.outputs.skipped != 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote set-url origin "git@github.com:${GH_REPO}.git"
+          git add pyproject.toml uv.lock
+          git commit -m "chore: bump version to ${{ steps.bump-version.outputs.new_version }}"
+          git push
+
+      # ============================================
+      # SWAP LABELS (bump:X → bumped:X)
+      # ============================================
+      - name: Swap labels
+        if: steps.detect.outputs.skipped != 'true'
+        run: |
+          LEVEL="${{ steps.detect.outputs.level }}"
+          gh pr edit "$PR_NUMBER" --add-label "bumped:${LEVEL}"
+          gh pr edit "$PR_NUMBER" --remove-label "bump:${LEVEL}" || true
+
+      # Always resolves the current version — covers both bumped and skipped cases
+      - name: Resolve current version
+        id: resolve-version
+        run: echo "version=$(uv version --short --no-sync)" >> "$GITHUB_OUTPUT"
+
+      - name: Output version info
+        run: |
+          if [ "${{ steps.detect.outputs.skipped }}" == "true" ]; then
+            echo "ℹ️ Version already bumped — skipped"
+          else
+            echo "Version bump completed successfully"
+            echo "New version: ${{ steps.bump-version.outputs.new_version }}"
+            echo "Previous version: ${{ steps.bump-version.outputs.previous_version }}"
+            echo "Bump level: ${{ steps.detect.outputs.level }}"
+            echo "Reason: ${{ steps.detect.outputs.reason }}"
+          fi

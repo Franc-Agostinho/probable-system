@@ -1,0 +1,36 @@
+# Version control
+.git
+.gitignore
+.github
+
+# Python caches
+__pycache__
+*.pyc
+*.pyo
+.*_cache
+
+# Virtual environments
+.venv
+
+# IDE
+.vscode
+.idea
+
+# Build / CI
+Makefile
+Dockerfile
+.dockerignore
+.coverage
+coverage.xml
+htmlcov
+dist
+build
+
+# Tests, scripts, local docs, logs
+unit_tests/
+test_docs_local/
+scripts/
+logs/
+*.log
+
+# NOTE: README.md must stay in the context — pyproject.toml's `readme` needs it
