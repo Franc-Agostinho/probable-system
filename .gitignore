@@ -207,7 +207,8 @@ marimo/_lsp/
 __marimo__/
 
 # Local files
-test_docs/
+scripts/
+test_docs_local/
 uv.lock
 .vscode/
-.github/
+.github/agents/*

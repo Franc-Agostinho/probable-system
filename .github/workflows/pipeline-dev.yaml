@@ -1,0 +1,75 @@
+# ══════════════════════════════════════════════════════════════════════
+# Dev Pipeline
+# ══════════════════════════════════════════════════════════════════════
+# Pre-merge  (opened / synchronize / reopened / ready_for_review):
+#   → CI: code quality checks (Black, Ruff, ty, pytest + coverage gate)
+#   → Docker build smoke test
+#
+# Post-merge (closed + merged == true):
+#   → Version bump on dev (the ONLY place the version is bumped;
+#     main just promotes the same commit — no re-bump, no conflicts)
+#   → PR label with bumped version
+# ══════════════════════════════════════════════════════════════════════
+name: Dev Pipeline
+
+on:
+  pull_request:
+    branches: [ "dev" ]
+    types: [ opened, synchronize, reopened, ready_for_review, closed ]
+
+concurrency:
+  group: pipeline-dev-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # ══════════════════════════════════════════════════════════════════
+  # PRE-MERGE — code quality
+  # ══════════════════════════════════════════════════════════════════
+  ci:
+    if: github.event.action != 'closed'
+    uses: ./.github/workflows/ci.yaml
+
+  # ══════════════════════════════════════════════════════════════════
+  # POST-MERGE — version bump
+  # ══════════════════════════════════════════════════════════════════
+  version-bump:
+    if: github.event.pull_request.merged == true
+    uses: ./.github/workflows/version-bump.yaml
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    with:
+      pr_number: ${{ github.event.pull_request.number }}
+      target_branch: ${{ github.event.pull_request.base.ref }}
+    secrets:
+      DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+
+  # ══════════════════════════════════════════════════════════════════
+  # POST-MERGE — label PR with bumped version
+  # ══════════════════════════════════════════════════════════════════
+  label-pr:
+    needs: [ version-bump ]
+    if: github.event.pull_request.merged == true && needs.version-bump.result == 'success'
+    runs-on: ubuntu-latest
+
+    permissions:
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Add labels to PR
+        uses: actions/github-script@v9
+        env:
+          VERSION: ${{ needs.version-bump.outputs.version }}
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              labels: [`v${process.env.VERSION}`]
+            });

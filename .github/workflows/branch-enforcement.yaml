@@ -1,0 +1,45 @@
+name: Branch Enforcement
+
+on:
+  workflow_call:
+
+jobs:
+  # Required status check on main: "branch-enforcement / enforce"
+  enforce:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Enforce branch policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          SOURCE: ${{ github.head_ref }}
+          TARGET: ${{ github.base_ref }}
+        run: |
+          # Branch flow: feature → dev → main
+          case "$TARGET" in
+            main) ALLOWED_SOURCE="dev" ;;
+            *)
+              echo "⚠️ No enforcement rule for target '$TARGET'"
+              exit 0
+              ;;
+          esac
+
+          if [ "$SOURCE" != "$ALLOWED_SOURCE" ]; then
+            echo "❌ BLOCKED: Only branch '$ALLOWED_SOURCE' can merge into '$TARGET'"
+            echo "❌ Branch '$SOURCE' is not allowed"
+            echo "ℹ️ Merge your changes into '$ALLOWED_SOURCE' first"
+            gh pr comment "$PR_NUMBER" --body "❌ **PR Automatically Rejected**
+
+          PRs to \`$TARGET\` must originate from the \`$ALLOWED_SOURCE\` branch. Got: \`$SOURCE\`.
+
+          Please follow the branch workflow: \`feature\` → \`dev\` → \`main\`."
+            gh pr close "$PR_NUMBER"
+            exit 1
+          fi
+
+          echo "✅ Policy validated: $SOURCE → $TARGET"

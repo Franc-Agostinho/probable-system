@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # Required status check: "ci / code-quality" (set in the "merge to dev" / "merge to main" rulesets on GitHub)
+  code-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      UV_LINK_MODE: copy
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: ".python-version"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install Dependencies
+        run: uv sync --frozen
+
+      # -----------------------
+      # Code Formatting (Black)
+      # -----------------------
+      - name: Run Black
+        run: uv run --no-sync black --check src
+
+      # -----------------------
+      # Linting (Ruff)
+      # -----------------------
+      - name: Run Ruff
+        run: uv run --no-sync ruff check src
+
+      # -----------------------
+      # Type Checking (ty)
+      # -----------------------
+      - name: Run ty
+        run: uv run --no-sync ty check src
+
+      # -----------------------
+      # Testing + Coverage (gate set by [tool.coverage.report] fail_under)
+      # -----------------------
+      - name: Run Pytest with Coverage
+        run: uv run --no-sync pytest --cov=src --cov-report=xml --cov-report=term
+
+  # Not a required check: verifies the Dockerfile still builds (no push).
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read Python version
+        id: py
+        run: echo "version=$(tr -d '[:space:]' < .python-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Build image
+        run: |
+          docker build \
+            --build-arg PYTHON_VERSION=${{ steps.py.outputs.version }} \
+            --tag python-toolkit:ci .
+
+      - name: Smoke-run image
+        run: docker run --rm python-toolkit:ci
