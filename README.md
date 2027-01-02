@@ -87,7 +87,13 @@ logger = setup_logger(config, name="my_app")
 
 ### Smoke test
 
-After installing the package, this should print one colored line:
+Run the bundled script, which logs one colored message per level:
+
+```bash
+uv run scripts/testing_logging.py
+```
+
+Or the minimal version in your own code:
 
 ```python
 from logger import LoggingConfig, setup_logger
@@ -151,9 +157,6 @@ python-toolkit/
 │       ├── test_config_class.py  # Tests for LoggingConfig defaults and custom values
 │       └── test_logging_setup.py # Tests for ColoredFormatter and setup_logger branches
 ├── .github/
-│   ├── rulesets/                 # Branch rulesets as code (applied by scripts/repo_setup.py)
-│   │   ├── merge-to-dev.json     # dev: PR + "ci / code-quality" required
-│   │   └── merge-to-main.json    # main: PR from dev only + CI required, merge commits only
 │   └── workflows/
 │       ├── pipeline-dev.yaml     # PRs into dev: CI → (merged) version bump + label
 │       ├── pipeline-main.yaml    # PRs into main: branch enforcement + CI → (merged) label
@@ -161,7 +164,7 @@ python-toolkit/
 │       ├── branch-enforcement.yaml # Reusable: only dev may merge into main
 │       └── version-bump.yaml     # Reusable: bumps pyproject version + uv.lock on dev
 ├── scripts/
-│   └── repo_setup.py             # One-off/re-runnable GitHub repo setup (gh CLI)
+│   └── testing_logging.py        # Manual smoke test: one colored message per level
 ├── .dockerignore
 ├── .gitignore
 ├── .python-version
@@ -188,16 +191,16 @@ feature/* ──PR──▶ dev ──PR──▶ main
 - Bump level: label the PR `bump:major` / `bump:minor` / `bump:patch` to choose it explicitly. Otherwise it's `major` if the PR body contains `BREAKING CHANGE`, `minor` if files were added/removed under `src/`, else `patch`.
 - The bump commit is pushed to `dev` with a **deploy key** (`DEPLOY_KEY` secret), which is a bypass actor on the `merge to dev` ruleset.
 
-### Repository setup (one time, re-runnable)
+### Branch rulesets
 
-Requires the [GitHub CLI](https://cli.github.com/) authenticated as a repo admin:
+The rulesets are configured on GitHub (**Settings → Rules → Rulesets**), not stored in the repo:
 
-```bash
-uv run --no-sync scripts/repo_setup.py --dry-run   # preview
-uv run --no-sync scripts/repo_setup.py             # apply
-```
+| Ruleset | Branch | Requires | Bypass |
+|---|---|---|---|
+| `merge to dev` | `dev` | PR, `ci / code-quality` check, resolved review threads; merge or squash | deploy key (always), repo admin (PR only) |
+| `merge to main` | `main` | PR from `dev`, `branch-enforcement / enforce` + `ci / code-quality` checks, resolved review threads; merge commits only | deploy key (always), repo admin (always) |
 
-It creates `dev` if missing, adds the deploy key + `DEPLOY_KEY` secret, syncs labels, applies `.github/rulesets/*.json` and enables merge/squash merges and auto-delete of merged branches. Edit the JSON files and re-run to change the rulesets.
+No approving review is required, so you can merge your own PRs once the checks pass. Both rulesets also block deleting the branch and force-pushing. The repo also has the `DEPLOY_KEY` secret (used by the version bump), the `bump:*` / `bumped:*` / `Release` labels, and auto-delete of merged branches.
 
 ### Docker
 

@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  # Required status check: "ci / code-quality" (see .github/rulesets/)
+  # Required status check: "ci / code-quality" (set in the "merge to dev" / "merge to main" rulesets on GitHub)
   code-quality:
     runs-on: ubuntu-latest
     timeout-minutes: 20

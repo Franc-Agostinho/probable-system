@@ -26,9 +26,8 @@ htmlcov
 dist
 build
 
-# Tests, scripts, local docs, logs
+# Tests, scripts, logs
 unit_tests/
-test_docs_local/
 scripts/
 logs/
 *.log
