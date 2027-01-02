@@ -1,7 +1,7 @@
 [project]
-name = "python-logger"
-version = "0.1.0"
-description = "Lightweight, configurable logging with colored console output and rotating files"
+name = "python-toolkit"
+version = "1.0.0"
+description = "Personal toolkit of reusable Python utilities (starting with logging)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
@@ -19,10 +19,10 @@ packages = ["src/logger"]
 [dependency-groups]
 dev = [
     "black>=26.0.0",
-    "mypy>=1.18.2",
     "pytest>=8.4.2",
     "pytest-cov>=6.0.0",
     "ruff>=0.15.9",
+    "ty>=1.5.0",
 ]
 
 [tool.pytest.ini_options]
@@ -38,7 +38,6 @@ fail_under = 95
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
 exclude = [
-    ".mypy_cache",
     ".pytest_cache",
     ".venv",
     "__pycache__",
@@ -90,11 +89,24 @@ docstring-code-format = false
 # enabled.
 docstring-code-line-length = "dynamic"
 
-[tool.mypy]
-python_version = "3.12"
-disallow_untyped_defs = true
-show_error_codes = true
-no_implicit_optional = true
-warn_return_any = true
-warn_unused_ignores = true
-exclude = ["scripts", "docs", "test"]
+[tool.ty]
+
+[tool.ty.environment]
+python-version = "3.12"
+extra-paths = ["src"]
+
+[tool.ty.rules]
+# Promote these rules to hard errors (names as of ty 1.5)
+import-not-found = "error"
+missing-attribute = "error"
+invalid-argument-type = "error"
+invalid-assignment = "error"
+invalid-explicit-return = "error"
+no-matching-overload = "error"
+incompatible-method-override = "error"
+not-callable = "error"
+not-subscriptable = "error"
+not-iterable = "error"
+unsupported-operator = "error"
+unknown-argument = "error"
+invalid-await = "error"

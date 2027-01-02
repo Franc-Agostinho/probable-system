@@ -23,39 +23,47 @@ class TestColoredFormatter:
         return record
 
     def test_known_level_colorizes_levelname(self):
-        formatter = ColoredFormatter()
-        record = self._make_record("DEBUG")
-        formatter.format(record)
-        assert record.levelname.startswith(COLORS["DEBUG"])
-        assert record.levelname.endswith(RESET)
+        formatter = ColoredFormatter(fmt="%(levelname)s")
+        result = formatter.format(self._make_record("DEBUG"))
+        assert result == f"{COLORS['DEBUG']}DEBUG{RESET}"
 
     def test_known_level_colorizes_message(self):
-        formatter = ColoredFormatter()
-        record = self._make_record("INFO", "hello")
-        formatter.format(record)
-        assert record.msg.startswith(COLORS["INFO"])
-        assert record.msg.endswith(RESET)
+        formatter = ColoredFormatter(fmt="%(message)s")
+        result = formatter.format(self._make_record("INFO", "hello"))
+        assert result == f"{COLORS['INFO']}hello{RESET}"
 
     def test_unknown_level_no_color(self):
-        formatter = ColoredFormatter()
+        formatter = ColoredFormatter(fmt="%(levelname)s")
         record = self._make_record("DEBUG")
         record.levelname = "CUSTOM"
-        formatter.format(record)
+        result = formatter.format(record)
         # Unknown levels get no color prefix — only RESET is appended
-        assert not any(record.levelname.startswith(c) for c in COLORS.values())
+        assert result == f"CUSTOM{RESET}"
 
     def test_all_defined_levels_have_colors(self):
-        formatter = ColoredFormatter()
+        formatter = ColoredFormatter(fmt="%(levelname)s")
         for level in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
-            record = self._make_record(level)
-            formatter.format(record)
-            assert COLORS[level] in record.levelname
+            result = formatter.format(self._make_record(level))
+            assert COLORS[level] in result
 
     def test_reset_code_appended_to_levelname(self):
-        formatter = ColoredFormatter()
-        record = self._make_record("WARNING")
+        formatter = ColoredFormatter(fmt="%(levelname)s")
+        result = formatter.format(self._make_record("WARNING"))
+        assert result.endswith(RESET)
+
+    def test_message_args_are_interpolated(self):
+        formatter = ColoredFormatter(fmt="%(message)s")
+        record = self._make_record("INFO", "value=%s")
+        record.args = (42,)
+        result = formatter.format(record)
+        assert result == f"{COLORS['INFO']}value=42{RESET}"
+
+    def test_record_is_not_mutated(self):
+        formatter = ColoredFormatter(fmt="%(levelname)s | %(message)s")
+        record = self._make_record("ERROR", "boom")
         formatter.format(record)
-        assert record.levelname.endswith(RESET)
+        assert record.levelname == "ERROR"
+        assert record.msg == "boom"
 
     def test_returns_string(self):
         formatter = ColoredFormatter()
@@ -232,3 +240,16 @@ class TestSetupLogger:
             h for h in logger.handlers if isinstance(h, logging.StreamHandler)
         )
         assert handler.formatter.datefmt == custom_datefmt
+
+    def test_colored_console_does_not_leak_ansi_into_file(self, tmp_path: Path):
+        log_file = tmp_path / "mixed.log"
+        config = LoggingConfig(
+            console_enabled=True, color_enabled=True, file_path=log_file
+        )
+        logger = setup_logger(config, name="test_logger")
+        logger.error("boom")
+        for h in logger.handlers:
+            h.close()
+        content = log_file.read_text(encoding="utf-8")
+        assert "boom" in content
+        assert "\033[" not in content
