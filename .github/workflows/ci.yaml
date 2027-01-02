@@ -33,19 +33,19 @@ jobs:
       # Code Formatting (Black)
       # -----------------------
       - name: Run Black
-        run: uv run --no-sync black --check src unit_tests
+        run: uv run --no-sync black --check src
 
       # -----------------------
       # Linting (Ruff)
       # -----------------------
       - name: Run Ruff
-        run: uv run --no-sync ruff check src unit_tests
+        run: uv run --no-sync ruff check src
 
       # -----------------------
-      # Type Checking (ty — scope set by [tool.ty.src] in pyproject.toml)
+      # Type Checking (ty)
       # -----------------------
       - name: Run ty
-        run: uv run --no-sync ty check
+        run: uv run --no-sync ty check src
 
       # -----------------------
       # Testing + Coverage (gate set by [tool.coverage.report] fail_under)

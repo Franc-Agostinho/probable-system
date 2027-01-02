@@ -220,9 +220,9 @@ flowchart TD
 2. Make your changes and add tests
 3. Ensure all checks pass (`make check`, or):
    ```bash
-   uv run black --check src unit_tests
-   uv run ruff check src unit_tests
-   uv run ty check
+   uv run black --check src
+   uv run ruff check src
+   uv run ty check src
    uv run pytest --cov=src
    ```
 4. Open a pull request against `dev` (`main` only accepts PRs from `dev`)

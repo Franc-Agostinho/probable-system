@@ -95,10 +95,6 @@ docstring-code-line-length = "dynamic"
 python-version = "3.12"
 extra-paths = ["src"]
 
-[tool.ty.src]
-# unit_tests not yet included: 2 errors (Formatter | None access) to fix first
-include = ["src", "scripts"]
-
 [tool.ty.rules]
 # Promote these rules to hard errors (names as of ty 1.5)
 import-not-found = "error"

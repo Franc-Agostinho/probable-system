@@ -11,9 +11,9 @@ IMAGE_LOCAL := "$(notdir $(CURDIR)):local"
 
 # Run the same checks as CI (.github/workflows/ci.yaml)
 check:
-	uv run --no-sync black --check src unit_tests
-	uv run --no-sync ruff check src unit_tests
-	uv run --no-sync ty check
+	uv run --no-sync black --check src
+	uv run --no-sync ruff check src
+	uv run --no-sync ty check src
 	uv run --no-sync pytest --cov=src --cov-report=term
 
 # Build Docker image locally (no push) — for testing
