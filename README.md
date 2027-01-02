@@ -1,18 +1,27 @@
 # 📖 Overview
 
-**probable-system** is a personal Python utilities package focused on logging. It provides a lightweight, configurable logging library with optional colored console output and rotating file support. Built for reuse across projects, it exposes a clean public API installable via `uv`.
+**python-toolkit** is a personal collection of reusable Python utilities, built to be shared across projects and installed with `uv`.
+
+Its first module, **`logger`**, is a lightweight, configurable logging setup with optional colored console output and rotating file support.
 
 ---
 
 ## ✨ Features
 
+**`logger` module**
+
 - Single `setup_logger()` call to configure a fully-featured logger
 - Dataclass-based configuration (`LoggingConfig`) with sensible defaults
 - Colored console output using ANSI escape codes — zero extra dependencies
 - Plain file logging or rotating file logging via `RotatingFileHandler`
+- Console and file handlers stay independent — ANSI color codes never leak into log files
+
+**Project**
+
 - Installable as a package — import from anywhere in your project
 - 100% test coverage with `pytest` and `pytest-cov`
-- Type-checked with `ty`, linted with `ruff`
+- Formatted with `black`, linted with `ruff`, type-checked with `ty`
+- CI on every PR, branch rulesets and automatic version bumps (see [CI/CD & Branch Workflow](#-cicd--branch-workflow))
 
 ---
 
@@ -28,8 +37,8 @@
 Clone the repository and sync dependencies:
 
 ```bash
-git clone https://github.com/Franc-Agostinho/probable-system.git
-cd probable-system
+git clone https://github.com/Franc-Agostinho/python-toolkit.git
+cd python-toolkit
 uv sync
 ```
 
@@ -78,7 +87,7 @@ logger = setup_logger(config, name="my_app")
 
 ### Smoke test
 
-Run the script directly after installing the package:
+After installing the package, this should print one colored line:
 
 ```python
 from logger import LoggingConfig, setup_logger
@@ -88,22 +97,25 @@ logger = setup_logger(config, name="app")
 logger.debug("Hello, logger!")
 ```
 
+Or run the same kind of check inside the Docker image: `make build-test-locally && make run-docker-locally`.
+
 ---
 
 ## 📦 Technologies
 
-- **Python 3.12** — core language
+- **Python 3.12+** — core language (developed on 3.14, see `.python-version`)
 - **uv** — package and environment management
 - **hatchling** — build backend
 - **pytest / pytest-cov** — testing and coverage
 - **ty** — static type checking (Astral)
-- **ruff** — linting and formatting
+- **black** — code formatting
+- **ruff** — linting
 
 ---
 
 ## 🔧 Configuration
 
-All configuration is handled through the `LoggingConfig` dataclass:
+The `logger` module is configured through the `LoggingConfig` dataclass:
 
 | Field | Type | Default | Description |
 |---|---|---|---|
@@ -125,10 +137,10 @@ Default format: `%(asctime)s | %(name)-s | %(levelname)-8s | %(message)s`
 ## 🗂️ Repository Structure
 
 ```
-probable-system/
+python-toolkit/
 ├── src/
 │   ├── __init__.py
-│   └── logger/                   # Core logging package
+│   └── logger/                   # Logging module
 │       ├── __init__.py           # Public API — exports LoggingConfig and setup_logger
 │       ├── config_class.py       # LoggingConfig dataclass — all configuration fields
 │       └── logging_setup.py      # setup_logger() function and ColoredFormatter class
@@ -190,7 +202,7 @@ It creates `dev` if missing, adds the deploy key + `DEPLOY_KEY` secret, syncs la
 ### Docker
 
 ```bash
-make build-test-locally    # build python-logger:local
+make build-test-locally    # build python-toolkit:local
 make run-docker-locally    # run the smoke test inside the image
 make check                 # run the CI checks locally
 ```
@@ -239,8 +251,6 @@ flowchart TD
 ## 🗒️ TODO
 
 Open issues flagged by Copilot code review on `src/logger/logging_setup.py`:
-
-- **`ColoredFormatter` mutates `LogRecord` in-place** — `levelname` and `msg` are modified directly on the shared record. When a logger has both a console handler and a file handler, the file handler will receive the already-colorized values, leaking ANSI codes into log files and risking double-wrapping on repeated formatting. Fix: copy the record before mutating (e.g. `import copy; record = copy.copy(record)`) or save/restore the original fields, and only append `RESET` when a color code is actually applied.
 
 - **`clear_handlers` closes no file descriptors** — when `clear_handlers=True`, existing handlers are removed via `logger.handlers.clear()` without calling `handler.close()` first. Repeatedly calling `setup_logger` on the same logger name will leak file descriptors for any `FileHandler` or `RotatingFileHandler` that was attached. Fix: iterate over `logger.handlers` and call `h.close()` on each before clearing the list.
 

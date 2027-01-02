@@ -5,7 +5,7 @@ PYTHON_VERSION := $(shell cat .python-version | tr -d '\n\r')
 $(info PYTHON_VERSION is not set. USING PYTHON_VERSION from .python-version: $(PYTHON_VERSION))
 endif
 
-IMAGE_LOCAL := "$(notdir $(CURDIR)):local"
+IMAGE_LOCAL := "python-toolkit:local"
 
 .PHONY: check build-test-locally run-docker-locally list-images clean-images
 
