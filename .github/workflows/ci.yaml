@@ -42,10 +42,10 @@ jobs:
         run: uv run --no-sync ruff check src unit_tests
 
       # -----------------------
-      # Type Checking (mypy)
+      # Type Checking (ty — scope set by [tool.ty.src] in pyproject.toml)
       # -----------------------
-      - name: Run mypy
-        run: uv run --no-sync mypy src
+      - name: Run ty
+        run: uv run --no-sync ty check
 
       # -----------------------
       # Testing + Coverage (gate set by [tool.coverage.report] fail_under)

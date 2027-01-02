@@ -12,7 +12,7 @@
 - Plain file logging or rotating file logging via `RotatingFileHandler`
 - Installable as a package — import from anywhere in your project
 - 100% test coverage with `pytest` and `pytest-cov`
-- Type-checked with `mypy`, linted with `ruff`
+- Type-checked with `ty`, linted with `ruff`
 
 ---
 
@@ -96,7 +96,7 @@ logger.debug("Hello, logger!")
 - **uv** — package and environment management
 - **hatchling** — build backend
 - **pytest / pytest-cov** — testing and coverage
-- **mypy** — static type checking
+- **ty** — static type checking (Astral)
 - **ruff** — linting and formatting
 
 ---
@@ -145,7 +145,7 @@ probable-system/
 │   └── workflows/
 │       ├── pipeline-dev.yaml     # PRs into dev: CI → (merged) version bump + label
 │       ├── pipeline-main.yaml    # PRs into main: branch enforcement + CI → (merged) label
-│       ├── ci.yaml               # Reusable: black, ruff, mypy, pytest (95% gate), docker build
+│       ├── ci.yaml               # Reusable: black, ruff, ty, pytest (95% gate), docker build
 │       ├── branch-enforcement.yaml # Reusable: only dev may merge into main
 │       └── version-bump.yaml     # Reusable: bumps pyproject version + uv.lock on dev
 ├── scripts/
@@ -168,7 +168,7 @@ probable-system/
 feature/* ──PR──▶ dev ──PR──▶ main
              │            │
              │            └─ branch-enforcement (source must be dev) + CI
-             └─ CI: black · ruff · mypy · pytest (≥95% coverage) · docker build
+             └─ CI: black · ruff · ty · pytest (≥95% coverage) · docker build
                 (merged) → version bump on dev + "vX.Y.Z" label
 ```
 
@@ -222,7 +222,7 @@ flowchart TD
    ```bash
    uv run black --check src unit_tests
    uv run ruff check src unit_tests
-   uv run mypy src
+   uv run ty check
    uv run pytest --cov=src
    ```
 4. Open a pull request against `dev` (`main` only accepts PRs from `dev`)

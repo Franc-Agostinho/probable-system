@@ -2,7 +2,7 @@
 # Dev Pipeline
 # ══════════════════════════════════════════════════════════════════════
 # Pre-merge  (opened / synchronize / reopened / ready_for_review):
-#   → CI: code quality checks (Black, Ruff, mypy, pytest + coverage gate)
+#   → CI: code quality checks (Black, Ruff, ty, pytest + coverage gate)
 #   → Docker build smoke test
 #
 # Post-merge (closed + merged == true):
