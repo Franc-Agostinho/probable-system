@@ -1,5 +1,6 @@
 """Setup of the Logging system."""
 
+import copy
 import logging
 from logging import Handler
 from logging.handlers import RotatingFileHandler
@@ -23,14 +24,17 @@ class ColoredFormatter(logging.Formatter):
     """Custom formatter that adds color to log messages based on their severity level."""
 
     def format(self, record: logging.LogRecord) -> str:
+        # Work on a shallow copy: the same record is passed to every handler on the
+        # logger, so mutating it would leak ANSI codes into e.g. the file handler
+        colored = copy.copy(record)
         # Get the color code for the current log level, or empty string if not found
-        color = COLORS.get(record.levelname, "")
+        color = COLORS.get(colored.levelname, "")
         # Wrap the level name in the color code and reset code for colored output
-        record.levelname = f"{color}{record.levelname}{RESET}"
+        colored.levelname = f"{color}{colored.levelname}{RESET}"
         # Wrap the message in the color code and reset code for colored output
-        record.msg = f"{color}{record.msg}{RESET}"
+        colored.msg = f"{color}{colored.msg}{RESET}"
         # Call the base class to format the rest of the message as usual
-        return super().format(record)
+        return super().format(colored)
 
 
 ### Main function to set up the logger based on the provided configuration
